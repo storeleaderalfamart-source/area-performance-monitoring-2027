@@ -403,10 +403,10 @@ function r27MonitorMarkup(data){
   if(!h.due)return label('Belum waktunya','neutral');
   return label('Belum lapor','bad');
  };
- const badge=(v)=>v?label('Sudah lapor','good'):label('Belum lapor','bad');
+ const badge=(v,saved)=>v?label('Sudah lapor','good'):saved?label('Belum lengkap','bad')+'<small class="r27-monitor-detail">NEW MEMBER belum diisi</small>':label('Belum lapor','bad');
  const counts=[rows.filter(r=>r.shift1).length,rows.filter(r=>r.shift2).length,rows.filter(r=>r.h1.complete).length];
  const summary='<div class="r27-monitor-summary">'+['SHIFT 1','SHIFT 2','H+1'].map((k,i)=>'<div><small>'+k+'</small><strong>'+counts[i]+' / '+n+'</strong><span>AC lengkap</span></div>').join('')+'</div>';
- const cards='<div class="r27-monitor-list" role="list">'+rows.map(r=>'<article class="r27-monitor-row" role="listitem"><strong class="r27-monitor-name">'+esc(r.name)+'</strong><div><small>Shift 1</small>'+badge(r.shift1)+'</div><div><small>Shift 2</small>'+badge(r.shift2)+'</div><div><small>H+1</small>'+reportCell(r)+'</div></article>').join('')+'</div>';
+ const cards='<div class="r27-monitor-list" role="list">'+rows.map(r=>'<article class="r27-monitor-row" role="listitem"><strong class="r27-monitor-name">'+esc(r.name)+'</strong><div><small>Shift 1</small>'+badge(r.shift1,r.saved1)+'</div><div><small>Shift 2</small>'+badge(r.shift2,r.saved2)+'</div><div><small>H+1</small>'+reportCell(r)+'</div></article>').join('')+'</div>';
  return summary+'<p class="small-note">Tanggal operasional '+esc(data.date.split('-').reverse().join('/'))+' • H+1 tanggal '+esc(data.report.split('-').reverse().join('/'))+'. H+1 lengkap jika input manual dan akumulasi shift bulan berjalan sudah lengkap.</p>'+cards;
 }
 let r27MonitorSeq=0,r27MonitorDate=null;
@@ -438,7 +438,8 @@ const R27_CATALOG_SHIFT=[
  ['SERTIS','Paket','Periode aktif'],
  ['TELUR','Pack','MTD'],
  ['Botol Minum','PCS','Laporan shift'],
- ['AVENGERS BTL','PCS','Laporan shift']
+ ['AVENGERS BTL','PCS','Laporan shift'],
+ ['NEW MEMBER','Member','Laporan shift']
 ];
 const R27_CATALOG_H1=[
  ['REVENUE','1. NET SALES','MTD','Manual kumulatif','Target, Actual, Achive, GAP'],
@@ -469,13 +470,13 @@ function r27CatalogCards(rows,shift){
 function renderIndicator(){
  hero('Master Indikator','Katalog laporan Shift 1, Shift 2 & H+1');
  const intro=panel('Format indikator aktif','<div class="panel-body stack"><p>Indikator mengikuti format laporan resmi. Target dan aktual diisi melalui menu Input. Katalog ini hanya untuk referensi agar penambahan atau perubahan tidak memutus sinkron laporan dan Excel/WA.</p><div class="actions r27-actions"><button class="red" id="catalogInput">'+(S.user.role==='AC'?'Buka Input':'Buka Rekap')+'</button></div></div>');
- $('content').innerHTML=intro+panel('Shift 1 & Shift 2 • 6 indikator','<div class="panel-body r27-catalog-list">'+r27CatalogCards(R27_CATALOG_SHIFT,true)+'</div>')+panel('H+1 • 16 kelompok indikator','<div class="panel-body r27-catalog-list"><p class="small-note">Empat indikator terakumulasi otomatis dari shift sesuai periode; item lain diinput manual sesuai periode berjalan.</p>'+r27CatalogCards(R27_CATALOG_H1,false)+'</div>');
+ $('content').innerHTML=intro+panel('Shift 1 & Shift 2 • 7 indikator','<div class="panel-body r27-catalog-list">'+r27CatalogCards(R27_CATALOG_SHIFT,true)+'</div>')+panel('H+1 • 16 kelompok indikator','<div class="panel-body r27-catalog-list"><p class="small-note">Empat indikator terakumulasi otomatis dari shift sesuai periode; item lain diinput manual sesuai periode berjalan.</p>'+r27CatalogCards(R27_CATALOG_H1,false)+'</div>');
  $('catalogInput').onclick=()=>go(S.user.role==='AC'?'r27':'rekap');
 }
 
 function renderUsers(){hero('Master AC','Daftar akun internal area');$('content').innerHTML=panel('7 akun area',table(['Nama','Peran','Status'],S.snap.users.map(u=>tr([esc(u.name),u.role==='AM'?'Area Manager':'Area Coordinator',status(u.active?'Aktif':'Nonaktif',u.active?'good':'neutral')])) )+'<p class="small-note">Akses pengguna dikelola pemilik pada backend privat; daftar akun tidak memuat password.</p>')}
 async function r27SettingsLink(){const uid=S.user?.id,el=$('r27LinkStatus'),link=$('r27DbLink');if(!el||!link)return;if(demo){el.textContent='Spreadsheet hanya tersedia di akun produksi.';return}try{const r=await api('r27ReportLink',{});if(S.user?.id!==uid||$('r27LinkStatus')!==el)return;if(!r.ready||!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[A-Za-z0-9_-]+\/edit$/.test(r.url||'')){el.textContent='Link belum tersedia. Hubungi pemilik aplikasi.';return}link.href=r.url;link.hidden=false;el.textContent='Akses lihat saja. Sinkron terakhir: '+(r.lastSync||'menunggu')+' WIB.'}catch(e){if($('r27LinkStatus')===el)el.textContent='Link belum dapat dimuat. Muat ulang Pengaturan.'}}
-function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.2.5 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
+function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.2.6 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
 function render(){if(!S.user||!S.snap)return;if(['input','target'].includes(S.page))S.page='r27';nav();switch(S.page){case 'dashboard':case 'rekap':r27Render();break;case 'r27':r27Render();break;case 'monitor':renderMonitor();break;case 'indicator':renderIndicator();break;case 'users':renderUsers();break;case 'settings':renderSettings();break}}
 function showPreview(title,blob,name){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);$('previewTitle').textContent=title;$('previewBody').replaceChildren();const elem=blob.type==='image/png'?document.createElement('img'):document.createElement('p');if(blob.type==='image/png'){elem.src=previewUrl;elem.alt='Pratinjau rekap'}else elem.textContent='File siap diunduh: '+name;$('previewBody').append(elem);$('download').href=previewUrl;$('download').download=name;$('download').hidden=false;$('preview').showModal()}
 async function exportCurrent(kind){const v=S.view;if(!v||!v.rows.length)throw Error('Tidak ada indikator untuk diekspor.');if(kind==='text'){let txt=ExportAPM.text(v);$('previewTitle').textContent='Teks WhatsApp';$('previewBody').replaceChildren();const ta=document.createElement('textarea');ta.value=txt;ta.readOnly=true;$('previewBody').append(ta);$('download').hidden=true;$('preview').showModal();try{await navigator.clipboard.writeText(txt);message('Teks WhatsApp disalin.')}catch{ta.focus();ta.select();try{if(document.execCommand('copy'))message('Teks WhatsApp disalin.');else message('Pilih teks lalu salin manual.')}catch{message('Pilih teks lalu salin manual.')}}return}
@@ -510,7 +511,7 @@ function r27Form(data){
   });
  }else{
   out+=r27NumField('Jml Toko Aktif','active',active,{max:10000})+'</div><p class="report-hint">Input actual murni shift ini (bukan kumulatif). Target JTJ 100% dan rata-rata berdasarkan JTA masing-masing produk. Sesuaikan JTA produk yang tidak aktif di semua toko.</p>';
-  data.shiftItems.forEach(k=>{const v=e.items?.[k]||{};out+='<div class="r27-group-label">'+esc(k)+'</div><div class="form-grid r27-input-grid">'+r27NumField('Target Qty',k+'|target',v.target)+r27NumField('Actual Qty',k+'|actual',v.actual)+r27NumField('JTA Produk',k+'|jta',v.jta??(data.edit?active:data.defaultJta?.[k]??active),{max:10000})+r27NumField('Actual Toko jual',k+'|sold',v.sold,{max:10000})+'</div>'});
+  data.shiftItems.forEach(k=>{const v=e.items?.[k]||{};out+='<div class="r27-group-label">'+esc(k)+'</div><div class="form-grid r27-input-grid">'+r27NumField(k==='NEW MEMBER'?'Target Member':'Target Qty',k+'|target',v.target)+r27NumField(k==='NEW MEMBER'?'Actual Member':'Actual Qty',k+'|actual',v.actual)+r27NumField('JTA Produk',k+'|jta',v.jta??(data.edit?active:data.defaultJta?.[k]??active),{max:10000})+r27NumField(k==='NEW MEMBER'?'Actual Toko Daftar Member':'Actual Toko jual',k+'|sold',v.sold,{max:10000})+'</div>'});
  }
  return out+'<div class="form-footer"><button class="red" type="submit" id="r27Save">'+icon('rekap')+(data.edit?'Simpan Koreksi':'Simpan Laporan')+'</button></div></form>';
 }
@@ -520,7 +521,7 @@ function r27FormPayload(data){
   Object.assign(p,{regular:vals.regular,franchise:vals.franchise,jtaTelur:vals.jtaTelur});if(p.active>p.regular+p.franchise||p.jtaTelur>p.regular+p.franchise)throw Error('Jumlah toko aktif/JTA melebihi total toko.');
   for(const def of data.manualItems){let key=def.key,v={actual:vals[key+'|actual']};if(!def.actualOnly)v.target=vals[key+'|target'];if(def.jta){v.jta=vals[key+'|jta'];if(v.jta>p.regular+p.franchise)throw Error('JTA '+key+' melebihi jumlah toko.')}p.items[key]=v}
  }else{
-  p.shift=R27_UI.type==='S1'?1:2;for(const key of data.shiftItems){let v={target:vals[key+'|target'],actual:vals[key+'|actual'],sold:vals[key+'|sold'],jta:vals[key+'|jta']};if(v.jta>p.active||v.jta<0)throw Error('JTA '+key+' tidak boleh melebihi jumlah toko aktif.');if(v.sold>v.jta||v.sold<0)throw Error('Actual toko jual '+key+' melebihi JTA produk.');p.items[key]=v}
+  p.shift=R27_UI.type==='S1'?1:2;for(const key of data.shiftItems){let v={target:vals[key+'|target'],actual:vals[key+'|actual'],sold:vals[key+'|sold'],jta:vals[key+'|jta']};if(v.jta>p.active||v.jta<0)throw Error('JTA '+key+' tidak boleh melebihi jumlah toko aktif.');if(v.sold>v.jta||v.sold<0)throw Error('Actual toko jual '+key+' melebihi JTA produk.');if(key==='NEW MEMBER'&&v.sold>v.actual)throw Error('Jumlah toko yang mendapatkan member tidak boleh melebihi actual member.');p.items[key]=v}
  }return p;
 }
 function r27Controls(){
@@ -532,7 +533,7 @@ function r27Controls(){
 function r27DashMetrics(v){
  if(v.type!=='H1'){
   const i=v.rows.findIndex(r=>r.kind==='columns'&&r.values[0]==='Target Qty');
-  return i<0?[]:v.rows.slice(i+1,i+7).filter(r=>r.kind==='item').map(r=>({label:r27Label(r.label).replace(/^\d+\./,'').replace(/\s*:\s*$/,''),target:r.values[0],actual:r.values[1],acv:r.values[2]}));
+  return i<0?[]:v.rows.slice(i+1,i+1+v.rows.slice(i+1).findIndex(r=>r.kind!=='item')).filter(r=>r.kind==='item').map(r=>({label:r27Label(r.label).replace(/^\d+\./,'').replace(/\s*:\s*$/,''),target:r.values[0],actual:r.values[1],acv:r.values[2]}));
  }
  const wanted=new Set(['NET SALES','PSM','PWP','SERTIS','TELUR','TOYS','SUEEGERR']);
  const result=[];let metric=null;
