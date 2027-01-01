@@ -187,6 +187,18 @@ html[data-theme=dark] .r27-monitor-summary strong{color:#ffb9bd}
 .r27-monitor-name{overflow-wrap:anywhere;font-size:14px}
 .r27-monitor-detail{line-height:1.3}
 @media(max-width:650px){.r27-monitor-row{grid-template-columns:repeat(3,minmax(0,1fr));padding:9px 7px;gap:7px}.r27-monitor-name{grid-column:1/-1;padding-bottom:6px;border-bottom:1px solid var(--line)}.r27-monitor-row .badge{font-size:11px;padding:5px 6px}.r27-monitor-row small{font-size:11px}}
+/* APM v1.2.4 — ringkasan fokus produk berdasarkan report aktif */
+.r27-dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.r27-dash-card{min-width:0;display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 3px 7px #17213512}
+.r27-dash-card>div:first-child{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.r27-dash-card b{font-size:14px;overflow-wrap:anywhere}
+.r27-dash-card dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:0;font-variant-numeric:tabular-nums}
+.r27-dash-card dt{color:var(--muted);font-size:13px}
+.r27-dash-card dd{margin:0;font-weight:700;text-align:right}
+.r27-dash-meter{height:7px;background:var(--line);border-radius:20px;overflow:hidden}
+.r27-dash-meter span{height:100%;display:block;border-radius:20px;background:#ce0013}.r27-dash-meter span.good{background:#168442}.r27-dash-meter span.neutral{background:transparent}
+@media(max-width:650px){.r27-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.r27-dash-card{padding:10px 7px}.r27-dash-card>div:first-child{flex-wrap:wrap}.r27-dash-card .badge{font-size:11px}.r27-dash-card dl{grid-template-columns:minmax(0,1fr) auto;gap:5px;font-size:12px}}
+@media(max-width:359px){.r27-dash-grid{grid-template-columns:minmax(0,1fr)}}
 </style></head>
 <body>
 <div id="login" class="login-layout">
@@ -314,7 +326,7 @@ const today=()=>{if(demo)return '2027-01-01';try{return new Intl.DateTimeFormat(
 const iconPaths={dashboard:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',input:'<path d="m4 16 12-12 4 4L8 20H4z"/><path d="m13 7 4 4"/>',monitor:'<path d="M4 20V8m6 12V4m6 16v-9m5 9H2"/>',rekap:'<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8m-8 4h8"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',indicator:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',users:'<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m2 3c2 0 4 2 4 5v2"/>',settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',home:'<path d="m3 10 9-7 9 7v11H3zm6 11v-8h6v8"/>',menu:'<path d="M3 5h18M3 12h18M3 19h18"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 5-6 4 7"/>',whatsapp:'<path d="M3 21l2-6a9 9 0 1 1 4 5z"/><path d="M8 7c0 5 4 9 9 9l1-3-4-2-2 2-3-3 1-2z"/>',download:'<path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/>',logout:'<path d="M10 3H4v18h6m4-14 5 5-5 5m-6-5h11"/>'};
 iconPaths.r27=iconPaths.rekap;
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(iconPaths[k]||iconPaths.menu)+'</svg>';
-const menus=[['dashboard','Dashboard Area'],['r27','Laporan Shift & H+1'],['monitor','Monitoring Laporan'],['rekap','Rekap & WhatsApp'],['target','Master Target'],['indicator','Master Indikator'],['users','Master AC'],['settings','Pengaturan']];
+const menus=[['dashboard','Dashboard Area'],['r27','Laporan Shift & H+1'],['monitor','Monitoring Laporan'],['rekap','Rekap & WhatsApp'],['users','Master AC'],['settings','Pengaturan']];
 let S={token:'',user:null,snap:null,loaded:'',page:'dashboard',filter:{date:today(),mode:'active',start:today().slice(0,7)+'-01',ac:'all',indicator:'I3',category:'all'},view:null,showMatrix:false},requestCount=0,toastTimer,previewUrl;
 function message(s){$('toast').textContent=String(s);$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500)}
 function busy(v){requestCount+=v;$('busy').hidden=requestCount<=0}
@@ -348,7 +360,7 @@ function setDrawer(open,restore=false){
 function toggleDrawer(){setDrawer(!$('sidebar').classList.contains('open'),true)}
 function nav(){let active=S.page;$('nav').innerHTML=menus.map(([k,n])=>'<button class="nav-link '+(active===k?'active':'')+'" data-nav="'+k+'">'+icon(k==='r27'?'input':k)+esc(n)+'</button>').join('')+'<button class="nav-link" id="logout">'+icon('logout')+'Keluar</button>';$('nav').querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));$('logout').onclick=run(async()=>{try{await api('logout')}finally{loginPage()}});
  $('bottomNav').innerHTML=[['dashboard','Beranda','home'],['r27','Input','input'],['rekap','Rekap','rekap'],['menu','Menu','menu']].map(([k,n,ic])=>'<button class="'+(active===k?'active':'')+'" data-bottom="'+k+'">'+icon(ic)+n+'</button>').join('');$('bottomNav').querySelectorAll('[data-bottom]').forEach(b=>b.onclick=()=>b.dataset.bottom==='menu'?toggleDrawer():go(b.dataset.bottom))}
-async function go(page){if(page==='input')page='r27';if(!menus.some(m=>m[0]===page))return;S.page=page;setDrawer(false);try{if(!S.snap)await loadMonth(S.filter.date.slice(0,7));render();window.scrollTo({top:0,behavior:'auto'})}catch(e){message(e.message)}}
+async function go(page){if(page==='input'||page==='target'||page==='indicator')page='r27';if(!menus.some(m=>m[0]===page))return;S.page=page;setDrawer(false);try{if(!S.snap)await loadMonth(S.filter.date.slice(0,7));render();window.scrollTo({top:0,behavior:'auto'})}catch(e){message(e.message)}}
 function hero(title,sub){$('heroTitle').textContent=title;$('heroSubtitle').textContent=sub}
 function opt(v,label,selected){return '<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(label)+'</option>'}
 function panel(title,content,small=''){return '<section class="panel"><div class="panel-title">'+esc(title)+(small?'<small>'+esc(small)+'</small>':'')+'</div>'+content+'</section>'}
@@ -420,8 +432,8 @@ function renderIndicator(){hero('Master Indikator','Kelola katalog indikator fok
 }
 function renderUsers(){hero('Master AC','Daftar akun internal area');$('content').innerHTML=panel('7 akun area',table(['Nama','Peran','Status'],S.snap.users.map(u=>tr([esc(u.name),u.role==='AM'?'Area Manager':'Area Coordinator',status(u.active?'Aktif':'Nonaktif',u.active?'good':'neutral')])) )+'<p class="small-note">Akses pengguna dikelola pemilik pada backend privat; daftar akun tidak memuat password.</p>')}
 async function r27SettingsLink(){const uid=S.user?.id,el=$('r27LinkStatus'),link=$('r27DbLink');if(!el||!link)return;if(demo){el.textContent='Spreadsheet hanya tersedia di akun produksi.';return}try{const r=await api('r27ReportLink',{});if(S.user?.id!==uid||$('r27LinkStatus')!==el)return;if(!r.ready||!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[A-Za-z0-9_-]+\/edit$/.test(r.url||'')){el.textContent='Link belum tersedia. Hubungi pemilik aplikasi.';return}link.href=r.url;link.hidden=false;el.textContent='Akses lihat saja. Sinkron terakhir: '+(r.lastSync||'menunggu')+' WIB.'}catch(e){if($('r27LinkStatus')===el)el.textContent='Link belum dapat dimuat. Muat ulang Pengaturan.'}}
-function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.2.3 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
-function render(){if(!S.user||!S.snap)return;if(S.page==='input')S.page='r27';nav();switch(S.page){case 'dashboard':renderView();break;case 'rekap':renderView(true);break;case 'r27':r27Render();break;case 'target':renderTarget();break;case 'monitor':renderMonitor();break;case 'indicator':renderIndicator();break;case 'users':renderUsers();break;case 'settings':renderSettings();break}}
+function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.2.4 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
+function render(){if(!S.user||!S.snap)return;if(['input','target','indicator'].includes(S.page))S.page='r27';nav();switch(S.page){case 'dashboard':case 'rekap':r27Render();break;case 'r27':r27Render();break;case 'monitor':renderMonitor();break;case 'users':renderUsers();break;case 'settings':renderSettings();break}}
 function showPreview(title,blob,name){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);$('previewTitle').textContent=title;$('previewBody').replaceChildren();const elem=blob.type==='image/png'?document.createElement('img'):document.createElement('p');if(blob.type==='image/png'){elem.src=previewUrl;elem.alt='Pratinjau rekap'}else elem.textContent='File siap diunduh: '+name;$('previewBody').append(elem);$('download').href=previewUrl;$('download').download=name;$('download').hidden=false;$('preview').showModal()}
 async function exportCurrent(kind){const v=S.view;if(!v||!v.rows.length)throw Error('Tidak ada indikator untuk diekspor.');if(kind==='text'){let txt=ExportAPM.text(v);$('previewTitle').textContent='Teks WhatsApp';$('previewBody').replaceChildren();const ta=document.createElement('textarea');ta.value=txt;ta.readOnly=true;$('previewBody').append(ta);$('download').hidden=true;$('preview').showModal();try{await navigator.clipboard.writeText(txt);message('Teks WhatsApp disalin.')}catch{ta.focus();ta.select();try{if(document.execCommand('copy'))message('Teks WhatsApp disalin.');else message('Pilih teks lalu salin manual.')}catch{message('Pilih teks lalu salin manual.')}}return}
  let blob=kind==='png'?await ExportAPM.png(v):kind==='xlsx'?ExportAPM.xlsx(v):ExportAPM.pdf(v);showPreview('Export '+kind.toUpperCase(),blob,ExportAPM.filename(v,kind))}
@@ -473,10 +485,38 @@ function r27Controls(){
  let users=S.snap.users.filter(u=>u.role==='AC'&&u.active);let scope=S.user.role==='AM'?'<label>Cakupan AC<select id="r27Scope">'+opt('all','SUM TOTAL AM SANDI',R27_UI.scope)+users.map(u=>opt(u.id,u.name,R27_UI.scope)).join('')+'</select></label>':'';
  return '<div class="filter-bar r27-controls"><label>Jenis laporan<select id="r27Type">'+opt('S1','Report laporan Shift 1',R27_UI.type)+opt('S2','Report laporan Shift 2',R27_UI.type)+opt('H1','Laporan H+1',R27_UI.type)+'</select></label><label>Tanggal laporan<input type="date" id="r27Date" min="'+(h?'2027-01-02':'2027-01-01')+'" max="'+esc(max)+'" value="'+esc(R27_UI.date)+'" required></label>'+scope+'<button class="outline" id="r27Refresh">↻ Muat ulang</button></div>';
 }
+/* V1.2.4 — Beranda hanya membaca laporan baru, identik dengan Rekap. */
+function r27DashMetrics(v){
+ if(v.type!=='H1'){
+  const i=v.rows.findIndex(r=>r.kind==='columns'&&r.values[0]==='Target Qty');
+  return i<0?[]:v.rows.slice(i+1,i+7).filter(r=>r.kind==='item').map(r=>({label:r27Label(r.label).replace(/^\d+\./,'').replace(/\s*:\s*$/,''),target:r.values[0],actual:r.values[1],acv:r.values[2]}));
+ }
+ const wanted=new Set(['NET SALES','PSM','PWP','SERTIS','TELUR','TOYS','SUEEGERR']);
+ const result=[];let metric=null;
+ for(const r of v.rows){
+  if(r.kind==='group'){
+   const name=r27Label(r.label).replace(/^\d+\./,'').trim();
+   if(wanted.has(name)){metric={label:name,target:null,actual:null,acv:null};result.push(metric)}
+   else if(!/^WEEK |^PERIODE /.test(name))metric=null;
+  }else if(metric&&r.kind==='field'){
+   if(r.label==='TARGET')metric.target=r.values[0];
+   if(r.label==='ACTUAL')metric.actual=r.values[0];
+   if(r.label==='ACHIVE')metric.acv=r.values[0];
+  }
+ }
+ return result;
+}
+function r27Dashboard(v){
+ const done=v.status.filter(x=>x.submitted).length,n=v.status.length;
+ const info='<div class="panel-body stack"><div class="r27-status"><b>'+esc(v.subject)+'</b><span>'+done+' / '+n+' AC lengkap</span>'+(v.type==='H1'?'<span>Data sampai '+esc(v.dataDate)+'</span>':'')+'</div>'+(!v.complete?'<p class="report-hint">Data belum lengkap. Angka yang belum tersedia ditandai —, bukan nol.</p>':'')+'<div class="actions r27-actions">'+(S.user.role==='AC'?'<button class="red" id="dashInput">Input Laporan</button>':'')+'<button class="red" id="dashRekap">Lihat Rekap</button><button class="outline" id="dashMonitor">Monitoring Laporan</button></div></div>';
+ const cards=r27DashMetrics(v).map(m=>{const av=m.acv,cls=av===null||av===undefined?'neutral':av>=1?'good':'bad';return '<article class="r27-dash-card"><div><b>'+esc(m.label)+'</b>'+status(r27Value(av,'pct'),cls)+'</div><dl><dt>Target</dt><dd>'+esc(r27Value(m.target,'num'))+'</dd><dt>Actual</dt><dd>'+esc(r27Value(m.actual,'num'))+'</dd></dl><div class="r27-dash-meter" aria-hidden="true"><span class="'+cls+'" style="width:'+Math.max(0,Math.min(100,Number.isFinite(av)?av*100:0))+'%"></span></div></article>'}).join('');
+ return panel('Ringkasan laporan • '+v.date,info)+panel(v.type==='H1'?'Performance & Focus H+1':'Pencapaian Fokus '+(v.type==='S1'?'Shift 1':'Shift 2'),'<div class="panel-body r27-dash-grid">'+(cards||'<p class="small-note">Belum ada indikator tersedia.</p>')+'</div>')+panel('Status laporan AC','<div class="panel-body">'+table(['Area Coordinator','Status'],v.status.map(r=>tr([esc(r.name),status(r.submitted?'Sudah lengkap':'Belum lengkap',r.submitted?'good':'bad')])))+'</div>');
+}
+
 function r27Render(){
  if(!R27_UI.date)R27_UI.date=r27UiDate(R27_UI.type);
  if(S.user.role==='AM'){if(!R27_UI.scope||!['all',...S.snap.users.filter(u=>u.role==='AC'&&u.active).map(u=>u.id)].includes(R27_UI.scope))R27_UI.scope='all'}else R27_UI.scope=S.user.id;
- hero('Laporan Shift & H+1',S.user.name+' • '+S.user.role);
+ hero(S.page==='dashboard'?'Dashboard Area':S.page==='rekap'?'Rekap & WhatsApp':'Laporan Shift & H+1',S.user.name+' • '+S.user.role);
  $('content').innerHTML=r27Controls()+'<div id="r27Body"><p class="small-note">Memuat laporan…</p></div>';
  $('r27Type').onchange=()=>{let old=R27_UI.type,n=$('r27Type').value;R27_UI.type=n;if((old==='H1')!==(n==='H1'))R27_UI.date=r27UiDate(n);r27Render()};
  $('r27Date').onchange=()=>{if(!$('r27Date').reportValidity())return;R27_UI.date=$('r27Date').value;r27LoadView()};
@@ -485,22 +525,23 @@ function r27Render(){
  r27LoadView();
 }
 async function r27LoadView(){
- const seq=++R27_UI.seq,params={type:R27_UI.type,date:R27_UI.date,scope:R27_UI.scope};R27_UI.data=null;const body=$('r27Body');if(!body)return;
+ const seq=++R27_UI.seq,page=S.page,params={type:R27_UI.type,date:R27_UI.date,scope:R27_UI.scope};R27_UI.data=null;const body=$('r27Body');if(!body)return;
  body.innerHTML='<p class="small-note">Memuat data laporan…</p>';
- try{const data=await api('r27Load',params);if(seq!==R27_UI.seq||S.page!=='r27'||!S.user)return;R27_UI.data=data;const v=data.view,done=v.status.filter(x=>x.submitted).length;
+ try{const data=await api('r27Load',params);if(seq!==R27_UI.seq||S.page!==page||!S.user||$('r27Body')!==body)return;R27_UI.data=data;const v=data.view,done=v.status.filter(x=>x.submitted).length,canEdit=page==='r27'&&data.canEdit;
+ if(page==='dashboard'){body.innerHTML=r27Dashboard(v);if($('dashInput'))$('dashInput').onclick=()=>go('r27');$('dashRekap').onclick=()=>go('rekap');$('dashMonitor').onclick=()=>go('monitor');return;}
  body.innerHTML=panel('Format laporan • '+v.date,'<div class="panel-body"><div class="r27-status"><b>'+esc(v.subject)+'</b><span>'+done+' / '+v.status.length+' AC lengkap</span>'+(v.type==='H1'?'<span>Data sampai '+esc(v.dataDate)+'</span>':'')+'</div>'+(!v.complete?'<p class="report-hint">Data belum lengkap. Kolom yang belum lengkap ditandai —, bukan nol. Teks WA memuat status belum lengkap.</p>':'')+'<div class="actions r27-actions"><button class="red" id="r27Copy">'+icon('whatsapp')+'Salin Teks WA</button><button class="red" id="r27Xlsx">'+icon('download')+'Export Excel</button></div>'+r27Rows(v)+'</div>')+
- (data.canEdit?panel(data.edit?'Koreksi laporan sendiri':'Input laporan sendiri','<div class="panel-body">'+r27Form(data)+'</div>'):panel('Monitoring AC','<div class="panel-body">'+table(['Area Coordinator','Status'],v.status.map(r=>tr([esc(r.name),status(r.submitted?'Sudah lengkap':'Belum lengkap',r.submitted?'good':'bad')+(v.type==='H1'?'<br><small>Shift '+r.shifts+'/'+r.expected+' • Manual '+(r.manual?'Sudah':'Belum')+'</small>':'')])))+'</div>'));
+ (canEdit?panel(data.edit?'Koreksi laporan sendiri':'Input laporan sendiri','<div class="panel-body">'+r27Form(data)+'</div>'):panel('Monitoring AC','<div class="panel-body">'+table(['Area Coordinator','Status'],v.status.map(r=>tr([esc(r.name),status(r.submitted?'Sudah lengkap':'Belum lengkap',r.submitted?'good':'bad')+(v.type==='H1'?'<br><small>Shift '+r.shifts+'/'+r.expected+' • Manual '+(r.manual?'Sudah':'Belum')+'</small>':'')])))+'</div>'));
  // AC form dulu, sehingga tidak perlu scroll melewati report panjang.
- if(data.canEdit&&body.children.length===2)body.insertBefore(body.children[1],body.children[0]);
+ if(canEdit&&body.children.length===2)body.insertBefore(body.children[1],body.children[0]);
  $('r27Copy').onclick=()=>r27CopyText(v.text);$('r27Xlsx').onclick=()=>{let name='APM_'+v.type+'_'+v.subject.replace(/[^A-Za-z0-9_-]+/g,'_')+'_'+v.date+'.xlsx';showPreview('Export Excel',r27Xlsx(v),name)};
- if(data.canEdit&&params.type!=='H1'){
+ if(canEdit&&params.type!=='H1'){
   const form=$('r27Form'),activeInput=form.querySelector('[data-r27="active"]'),jtaInputs=Array.from(form.querySelectorAll('[data-r27$="|jta"]'));let prevActive=activeInput.value;
   jtaInputs.forEach(el=>{el.addEventListener('input',()=>el.dataset.edited='1')});
   activeInput.addEventListener('input',()=>{jtaInputs.forEach(el=>{if(!el.dataset.edited&&(el.value===''||el.value===prevActive))el.value=activeInput.value});prevActive=activeInput.value});
  }
- if(data.canEdit)$('r27Form').onsubmit=run(async()=>{const p=r27FormPayload(data),action=params.type==='H1'?'r27SaveH1':'r27SaveShift';R27_UI.saving=true;['r27Type','r27Date','r27Scope','r27Refresh'].forEach(id=>{if($(id))$(id).disabled=true});
+ if(canEdit)$('r27Form').onsubmit=run(async()=>{const p=r27FormPayload(data),action=params.type==='H1'?'r27SaveH1':'r27SaveShift';R27_UI.saving=true;['r27Type','r27Date','r27Scope','r27Refresh'].forEach(id=>{if($(id))$(id).disabled=true});
  try{await api(action,p);if(S.page==='r27'&&seq===R27_UI.seq){message('Laporan berhasil disimpan.');await r27LoadView()}}finally{R27_UI.saving=false;['r27Type','r27Date','r27Scope','r27Refresh'].forEach(id=>{if($(id))$(id).disabled=false})}});
- }catch(err){if(seq===R27_UI.seq&&S.page==='r27')body.innerHTML=panel('Laporan belum dapat dimuat','<div class="panel-body"><p>'+esc(err.message||err)+'</p><button class="outline" id="r27Retry">Coba lagi</button></div>');if($('r27Retry'))$('r27Retry').onclick=()=>r27LoadView()}
+ }catch(err){if(seq===R27_UI.seq&&S.page===page&&$('r27Body')===body)body.innerHTML=panel('Laporan belum dapat dimuat','<div class="panel-body"><p>'+esc(err.message||err)+'</p><button class="outline" id="r27Retry">Coba lagi</button></div>');if($('r27Retry'))$('r27Retry').onclick=()=>r27LoadView()}
 }
 async function r27CopyText(txt){
  $('previewTitle').textContent='Teks WhatsApp';$('previewBody').replaceChildren();const button=document.createElement('button');button.className='red';button.textContent='Salin seluruh teks';const ta=document.createElement('textarea');ta.value=txt;ta.readOnly=true;ta.setAttribute('aria-label','Teks laporan siap salin');$('previewBody').append(button,ta);$('download').hidden=true;$('preview').showModal();
