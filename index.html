@@ -206,6 +206,21 @@ html[data-theme=dark] .r27-monitor-summary strong{color:#ffb9bd}
 .r27-catalog-card strong{overflow-wrap:anywhere}
 .r27-catalog-card .badge{white-space:normal;max-width:100%;overflow-wrap:anywhere}
 .r27-catalog-card p{font-size:13px}
+/* V1.2.7 — H+1 dua kolom; Shift empat kolom muat layar HP. */
+.r27-table table{width:100%;table-layout:fixed;border-collapse:collapse;white-space:normal}
+.r27-table-h1 table{min-width:0;max-width:100%}
+.r27-table th,.r27-table td{position:static;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;vertical-align:middle;line-height:1.35}
+.r27-table th[scope=row]{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.r27-table td{font-variant-numeric:tabular-nums}
+.r27-table .r27-columns th,.r27-table .r27-columns td{background:#17335e;color:#fff;font-weight:750}
+.r27-table-h1 td{font-weight:650}
+@media(max-width:650px){
+ .r27-table,.r27-table table{width:100%;min-width:0;max-width:100%}
+ .r27-table th,.r27-table td{font-size:12px;padding:8px 5px;line-height:1.35}
+ .r27-table .r27-title th,.r27-table .r27-group th{font-size:13px;padding:9px 6px}
+ .r27-table .r27-columns th,.r27-table .r27-columns td{font-size:11px;padding:7px 4px}
+ .r27-table-h1 th,.r27-table-h1 td{font-size:13px;padding:9px 6px}
+}
 </style></head>
 <body>
 <div id="login" class="login-layout">
@@ -476,7 +491,7 @@ function renderIndicator(){
 
 function renderUsers(){hero('Master AC','Daftar akun internal area');$('content').innerHTML=panel('7 akun area',table(['Nama','Peran','Status'],S.snap.users.map(u=>tr([esc(u.name),u.role==='AM'?'Area Manager':'Area Coordinator',status(u.active?'Aktif':'Nonaktif',u.active?'good':'neutral')])) )+'<p class="small-note">Akses pengguna dikelola pemilik pada backend privat; daftar akun tidak memuat password.</p>')}
 async function r27SettingsLink(){const uid=S.user?.id,el=$('r27LinkStatus'),link=$('r27DbLink');if(!el||!link)return;if(demo){el.textContent='Spreadsheet hanya tersedia di akun produksi.';return}try{const r=await api('r27ReportLink',{});if(S.user?.id!==uid||$('r27LinkStatus')!==el)return;if(!r.ready||!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[A-Za-z0-9_-]+\/edit$/.test(r.url||'')){el.textContent='Link belum tersedia. Hubungi pemilik aplikasi.';return}link.href=r.url;link.hidden=false;el.textContent='Akses lihat saja. Sinkron terakhir: '+(r.lastSync||'menunggu')+' WIB.'}catch(e){if($('r27LinkStatus')===el)el.textContent='Link belum dapat dimuat. Muat ulang Pengaturan.'}}
-function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.2.6 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
+function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.2.7 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
 function render(){if(!S.user||!S.snap)return;if(['input','target'].includes(S.page))S.page='r27';nav();switch(S.page){case 'dashboard':case 'rekap':r27Render();break;case 'r27':r27Render();break;case 'monitor':renderMonitor();break;case 'indicator':renderIndicator();break;case 'users':renderUsers();break;case 'settings':renderSettings();break}}
 function showPreview(title,blob,name){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);$('previewTitle').textContent=title;$('previewBody').replaceChildren();const elem=blob.type==='image/png'?document.createElement('img'):document.createElement('p');if(blob.type==='image/png'){elem.src=previewUrl;elem.alt='Pratinjau rekap'}else elem.textContent='File siap diunduh: '+name;$('previewBody').append(elem);$('download').href=previewUrl;$('download').download=name;$('download').hidden=false;$('preview').showModal()}
 async function exportCurrent(kind){const v=S.view;if(!v||!v.rows.length)throw Error('Tidak ada indikator untuk diekspor.');if(kind==='text'){let txt=ExportAPM.text(v);$('previewTitle').textContent='Teks WhatsApp';$('previewBody').replaceChildren();const ta=document.createElement('textarea');ta.value=txt;ta.readOnly=true;$('previewBody').append(ta);$('download').hidden=true;$('preview').showModal();try{await navigator.clipboard.writeText(txt);message('Teks WhatsApp disalin.')}catch{ta.focus();ta.select();try{if(document.execCommand('copy'))message('Teks WhatsApp disalin.');else message('Pilih teks lalu salin manual.')}catch{message('Pilih teks lalu salin manual.')}}return}
@@ -493,7 +508,17 @@ const R27_UI={type:'S1',date:null,scope:null,seq:0,data:null,saving:false};
 function r27UiDate(type){let d=today();if(type==='H1'&&d<'2027-01-02')return '2027-01-02';return d<'2027-01-01'?'2027-01-01':d}
 function r27Value(v,f){if(v===undefined||v===null||v==='')return '—';if(f==='pct')return (v*100).toFixed(2).replace('.',',')+'%';if(f==='gap')return (v>0?'+':'')+new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(v);if(f==='avg')return new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);if(f==='num')return new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(v);return String(v)}
 function r27Label(s){return String(s).replace(/\*/g,'')}
-function r27Rows(view){return '<div class="table-wrap r27-table"><table><tbody>'+view.rows.map(r=>{let cls='r27-'+r.kind,label=esc(r27Label(r.label));if(['title','group','separator','blank'].includes(r.kind))return '<tr class="'+cls+'"><th colspan="4">'+(r.kind==='blank'?'&nbsp;':label)+'</th></tr>';return '<tr class="'+cls+'"><th scope="row">'+label+'</th>'+r.values.map((v,i)=>'<td>'+esc(r27Value(v,r.formats[i]))+'</td>').join('')+Array.from({length:3-r.values.length},()=>'<td></td>').join('')+'</tr>'}).join('')+'</tbody></table></div>'}
+function r27Rows(view){
+ const h=view.type==='H1',cols=h?2:4;
+ const colgroup=h?'<colgroup><col style="width:57%"><col style="width:43%"></colgroup>':'<colgroup><col style="width:34%"><col style="width:22%"><col style="width:22%"><col style="width:22%"></colgroup>';
+ return '<div class="table-wrap r27-table '+(h?'r27-table-h1':'r27-table-shift')+'"><table>'+colgroup+'<tbody>'+view.rows.map(r=>{
+  const cls='r27-'+r.kind,label=esc(r27Label(r.label));
+  if(['title','group','separator','blank'].includes(r.kind))return '<tr class="'+cls+'"><th colspan="'+cols+'">'+(r.kind==='blank'?'&nbsp;':label)+'</th></tr>';
+  const one=r.values.length===1;
+  const cells=r.values.map((v,i)=>'<td'+(one&&cols>2?' colspan="'+(cols-1)+'"':'')+'>'+esc(r27Value(v,r.formats[i]))+'</td>').join('');
+  return '<tr class="'+cls+'"><th scope="row">'+label+'</th>'+cells+(one?'':Array.from({length:Math.max(0,cols-1-r.values.length)},()=>'<td></td>').join(''))+'</tr>';
+ }).join('')+'</tbody></table></div>';
+}
 function r27NumField(label,key,value,{signed=false,max=100000000000000}={}){
  return '<label class="field-row"><span>'+esc(label)+'</span><input data-r27="'+esc(key)+'" inputmode="'+(signed?'text':'numeric')+'" type="number" step="1" '+(signed?'min="-100000000000000"':'min="0"')+' max="'+max+'" required value="'+esc(value??'')+'" placeholder="0"></label>'
 }
