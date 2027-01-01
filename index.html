@@ -199,6 +199,13 @@ html[data-theme=dark] .r27-monitor-summary strong{color:#ffb9bd}
 .r27-dash-meter span{height:100%;display:block;border-radius:20px;background:#ce0013}.r27-dash-meter span.good{background:#168442}.r27-dash-meter span.neutral{background:transparent}
 @media(max-width:650px){.r27-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.r27-dash-card{padding:10px 7px}.r27-dash-card>div:first-child{flex-wrap:wrap}.r27-dash-card .badge{font-size:11px}.r27-dash-card dl{grid-template-columns:minmax(0,1fr) auto;gap:5px;font-size:12px}}
 @media(max-width:359px){.r27-dash-grid{grid-template-columns:minmax(0,1fr)}}
+/* V1.2.5 — katalog indikator mobile tanpa tabel melebar */
+.r27-catalog-list{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0}
+.r27-catalog-card{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);display:grid;gap:5px}
+.r27-catalog-card>div{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.r27-catalog-card strong{overflow-wrap:anywhere}
+.r27-catalog-card .badge{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.r27-catalog-card p{font-size:13px}
 </style></head>
 <body>
 <div id="login" class="login-layout">
@@ -326,7 +333,7 @@ const today=()=>{if(demo)return '2027-01-01';try{return new Intl.DateTimeFormat(
 const iconPaths={dashboard:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',input:'<path d="m4 16 12-12 4 4L8 20H4z"/><path d="m13 7 4 4"/>',monitor:'<path d="M4 20V8m6 12V4m6 16v-9m5 9H2"/>',rekap:'<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8m-8 4h8"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',indicator:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',users:'<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m2 3c2 0 4 2 4 5v2"/>',settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',home:'<path d="m3 10 9-7 9 7v11H3zm6 11v-8h6v8"/>',menu:'<path d="M3 5h18M3 12h18M3 19h18"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 5-6 4 7"/>',whatsapp:'<path d="M3 21l2-6a9 9 0 1 1 4 5z"/><path d="M8 7c0 5 4 9 9 9l1-3-4-2-2 2-3-3 1-2z"/>',download:'<path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/>',logout:'<path d="M10 3H4v18h6m4-14 5 5-5 5m-6-5h11"/>'};
 iconPaths.r27=iconPaths.rekap;
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(iconPaths[k]||iconPaths.menu)+'</svg>';
-const menus=[['dashboard','Dashboard Area'],['r27','Laporan Shift & H+1'],['monitor','Monitoring Laporan'],['rekap','Rekap & WhatsApp'],['users','Master AC'],['settings','Pengaturan']];
+const menus=[['dashboard','Dashboard Area'],['r27','Laporan Shift & H+1'],['monitor','Monitoring Laporan'],['rekap','Rekap & WhatsApp'],['indicator','Master Indikator'],['users','Master AC'],['settings','Pengaturan']];
 let S={token:'',user:null,snap:null,loaded:'',page:'dashboard',filter:{date:today(),mode:'active',start:today().slice(0,7)+'-01',ac:'all',indicator:'I3',category:'all'},view:null,showMatrix:false},requestCount=0,toastTimer,previewUrl;
 function message(s){$('toast').textContent=String(s);$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500)}
 function busy(v){requestCount+=v;$('busy').hidden=requestCount<=0}
@@ -360,7 +367,7 @@ function setDrawer(open,restore=false){
 function toggleDrawer(){setDrawer(!$('sidebar').classList.contains('open'),true)}
 function nav(){let active=S.page;$('nav').innerHTML=menus.map(([k,n])=>'<button class="nav-link '+(active===k?'active':'')+'" data-nav="'+k+'">'+icon(k==='r27'?'input':k)+esc(n)+'</button>').join('')+'<button class="nav-link" id="logout">'+icon('logout')+'Keluar</button>';$('nav').querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));$('logout').onclick=run(async()=>{try{await api('logout')}finally{loginPage()}});
  $('bottomNav').innerHTML=[['dashboard','Beranda','home'],['r27','Input','input'],['rekap','Rekap','rekap'],['menu','Menu','menu']].map(([k,n,ic])=>'<button class="'+(active===k?'active':'')+'" data-bottom="'+k+'">'+icon(ic)+n+'</button>').join('');$('bottomNav').querySelectorAll('[data-bottom]').forEach(b=>b.onclick=()=>b.dataset.bottom==='menu'?toggleDrawer():go(b.dataset.bottom))}
-async function go(page){if(page==='input'||page==='target'||page==='indicator')page='r27';if(!menus.some(m=>m[0]===page))return;S.page=page;setDrawer(false);try{if(!S.snap)await loadMonth(S.filter.date.slice(0,7));render();window.scrollTo({top:0,behavior:'auto'})}catch(e){message(e.message)}}
+async function go(page){if(page==='input'||page==='target')page='r27';if(!menus.some(m=>m[0]===page))return;S.page=page;setDrawer(false);try{if(!S.snap)await loadMonth(S.filter.date.slice(0,7));render();window.scrollTo({top:0,behavior:'auto'})}catch(e){message(e.message)}}
 function hero(title,sub){$('heroTitle').textContent=title;$('heroSubtitle').textContent=sub}
 function opt(v,label,selected){return '<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(label)+'</option>'}
 function panel(title,content,small=''){return '<section class="panel"><div class="panel-title">'+esc(title)+(small?'<small>'+esc(small)+'</small>':'')+'</div>'+content+'</section>'}
@@ -424,16 +431,52 @@ async function r27MonitorLoad(date){
   if(seq===r27MonitorSeq&&$('r27MonitorBody')===body)body.innerHTML='<p class="small-note">Gagal memuat monitoring: '+esc(e.message||String(e))+'. Coba Muat ulang.</p>';
  }
 }
-function renderIndicator(){hero('Master Indikator','Kelola katalog indikator fokus area');const rows=S.snap.indicators.map(i=>tr([esc(i.name),esc(i.category),esc(i.unit),i.cycle==='month'?'1 Bulan':i.cycle==='week'?'4 Week':'2 Periode',status(i.active===false?'Nonaktif':'Aktif',i.active===false?'neutral':'good'),esc(i.start)+(i.end?' s.d. '+esc(i.end):''),S.user.role==='AC'&&(i.creator==='SYSTEM'||i.creator===S.user.id)&&i.active!==false?'<div class="indicator-actions"><button class="outline" data-rename="'+esc(i.id)+'">Edit nama</button><button class="outline" data-retire="'+esc(i.id)+'">Nonaktifkan</button></div>':'—']));
- let form=S.user.role==='AC'?panel('Tambah Indikator','<div class="panel-body"><form id="indForm" class="stack"><div class="form-grid"><label>Nama indikator<input id="indName" required maxlength="80"></label><label>Kelompok<input id="indCategory" list="groupList" required maxlength="80"><datalist id="groupList">'+APM.groups.map(g=>'<option value="'+esc(g)+'"></option>').join('')+'</datalist></label><label>Satuan<select id="indUnit">'+['PCS','Rp','%','Transaksi','Member','Unit','Kg','Lainnya'].map(x=>opt(x,x,'PCS')).join('')+'</select></label><label>Siklus<select id="indCycle">'+opt('half','2 periode (1–15, 16–akhir)','half')+opt('week','4 minggu (seperti PSM)','half')+'</select></label><label>Berlaku mulai<input type="date" id="indStart" value="'+esc(S.filter.date)+'" required min="2027-01-01"></label></div><button class="red" type="submit">+ Tambah Indikator</button></form></div>'):'';
- $('content').innerHTML=form+panel('Daftar indikator','<p class="small-note">Indikator bawaan dapat diedit atau dinonaktifkan oleh semua AC. Indikator tambahan dikelola pembuatnya. Data histori tidak dihapus; perubahan nama berlaku pada label semua laporan.</p>'+table(['Indikator','Kelompok','Satuan','Periode','Status','Berlaku','Aksi'],rows));if($('indForm'))$('indForm').onsubmit=run(async()=>{await api('addIndicator',{name:$('indName').value,category:$('indCategory').value,unit:$('indUnit').value,cycle:$('indCycle').value,start:$('indStart').value});await loadMonth(S.loaded,true);render();message('Indikator ditambahkan.')});
- document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=run(async()=>{const i=S.snap.indicators.find(x=>x.id===b.dataset.rename);if(!i)return;const name=prompt('Edit nama indikator bersama. Nama baru juga tampil pada histori (angka tetap).',i.name);if(name===null||name.trim()===i.name)return;await api('renameIndicator',{id:i.id,name,expectedName:i.name});await loadMonth(S.loaded,true);render();message('Nama indikator diperbarui.')})); 
- document.querySelectorAll('[data-retire]').forEach(b=>b.onclick=run(async()=>{if(!confirm('Nonaktifkan indikator bersama untuk semua AC mulai besok? Histori target dan actual tetap tersimpan.'))return;await api('retireIndicator',{id:b.dataset.retire});await loadMonth(S.loaded,true);render();message('Indikator dinonaktifkan.')}));
+/* V1.2.5 — katalog sesuai skema Shift dan H+1, bukan indikator historis. */
+const R27_CATALOG_SHIFT=[
+ ['PSM','PCS','Week aktif'],
+ ['SEGER','PCS','MTD'],
+ ['SERTIS','Paket','Periode aktif'],
+ ['TELUR','Pack','MTD'],
+ ['Botol Minum','PCS','Laporan shift'],
+ ['AVENGERS BTL','PCS','Laporan shift']
+];
+const R27_CATALOG_H1=[
+ ['REVENUE','1. NET SALES','MTD','Manual kumulatif','Target, Actual, Achive, GAP'],
+ ['REVENUE','2. PSM','Week aktif','Otomatis dari Shift 1 + 2','Target, Actual, Achive'],
+ ['REVENUE','3. PWP','Periode aktif','Manual kumulatif','Target, Actual, Achive'],
+ ['REVENUE','4. SERTIS','Periode aktif','Otomatis dari Shift 1 + 2','Target, Actual, Achive'],
+ ['INVENTORY','5. PL','MTD','Manual kumulatif','Budget (0,14%) Rp, Actual Rp'],
+ ['INVENTORY','6. BR','MTD','Manual kumulatif','Budget Rp, Actual Rp'],
+ ['FOCUS CABANG','7. TELUR','MTD','Otomatis dari Shift 1 + 2','JTA manual H+1, Target, Actual, Achive, AVG/TOKO'],
+ ['FOCUS CABANG','8. TOYS / HOTWHEELS BASIC','Periode berjalan','Manual kumulatif','Target, Actual, Achive, AVG/TOKO masing-masing'],
+ ['FOCUS CABANG','9. DJOY','Periode berjalan','Manual kumulatif','Target, Actual, Achive'],
+ ['FOCUS CABANG','10. UNIPIN','Periode berjalan','Manual kumulatif','Target, Actual, Achive, AVG/TOKO'],
+ ['FOCUS CABANG','11. SUEEGERR','MTD','Otomatis dari Shift 1 + 2 (SEGER)','Target, Actual, Achive'],
+ ['FOCUS CABANG','12. FOKUS JSM','Periode berjalan','Manual kumulatif','Target, Actual, Achive, AVG/TOKO'],
+ ['FOCUS CABANG','13. BEANSPOT (RTD / ONIGIRI)','Periode berjalan','Manual kumulatif','JTA, Target, Actual, Achive, AVG/TOKO masing-masing'],
+ ['ECOMMERCE','14. EVOUCHER','Periode berjalan','Manual kumulatif','Target, Actual, Achive, AVG QTY PERTOKO'],
+ ['ECOMMERCE','15. FEE BASED','Periode berjalan','Manual kumulatif','Target, Actual, Achive, AVG QTY PERTOKO'],
+ ['DAILY AKTIVITAS AC','16. RPO / SO KAS','Periode berjalan','Manual realisasi','Jumlah toko dikunjungi dan SO Kas diserahkan']
+];
+function r27CatalogCards(rows,shift){
+ let group='';
+ return rows.map(r=>{
+  const [cat,name,period,source,fields]=shift?['SHIFT 1 & 2',r[0],r[2],'Input manual setiap shift','Satuan: '+r[1]+' • Target, Actual, JTA Produk, Actual Toko Jual']:r;
+  const heading=cat!==group?(group=cat,'<h3 class="r27-group-label">'+esc(cat)+'</h3>'):'';
+  return heading+'<article class="r27-catalog-card"><div><strong>'+esc(name)+'</strong>'+status(source,source.startsWith('Otomatis')?'good':'neutral')+'</div><p class="muted">'+esc(period)+'</p><p>'+esc(fields)+'</p></article>';
+ }).join('');
 }
+function renderIndicator(){
+ hero('Master Indikator','Katalog laporan Shift 1, Shift 2 & H+1');
+ const intro=panel('Format indikator aktif','<div class="panel-body stack"><p>Indikator mengikuti format laporan resmi. Target dan aktual diisi melalui menu Input. Katalog ini hanya untuk referensi agar penambahan atau perubahan tidak memutus sinkron laporan dan Excel/WA.</p><div class="actions r27-actions"><button class="red" id="catalogInput">'+(S.user.role==='AC'?'Buka Input':'Buka Rekap')+'</button></div></div>');
+ $('content').innerHTML=intro+panel('Shift 1 & Shift 2 • 6 indikator','<div class="panel-body r27-catalog-list">'+r27CatalogCards(R27_CATALOG_SHIFT,true)+'</div>')+panel('H+1 • 16 kelompok indikator','<div class="panel-body r27-catalog-list"><p class="small-note">Empat indikator terakumulasi otomatis dari shift sesuai periode; item lain diinput manual sesuai periode berjalan.</p>'+r27CatalogCards(R27_CATALOG_H1,false)+'</div>');
+ $('catalogInput').onclick=()=>go(S.user.role==='AC'?'r27':'rekap');
+}
+
 function renderUsers(){hero('Master AC','Daftar akun internal area');$('content').innerHTML=panel('7 akun area',table(['Nama','Peran','Status'],S.snap.users.map(u=>tr([esc(u.name),u.role==='AM'?'Area Manager':'Area Coordinator',status(u.active?'Aktif':'Nonaktif',u.active?'good':'neutral')])) )+'<p class="small-note">Akses pengguna dikelola pemilik pada backend privat; daftar akun tidak memuat password.</p>')}
 async function r27SettingsLink(){const uid=S.user?.id,el=$('r27LinkStatus'),link=$('r27DbLink');if(!el||!link)return;if(demo){el.textContent='Spreadsheet hanya tersedia di akun produksi.';return}try{const r=await api('r27ReportLink',{});if(S.user?.id!==uid||$('r27LinkStatus')!==el)return;if(!r.ready||!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[A-Za-z0-9_-]+\/edit$/.test(r.url||'')){el.textContent='Link belum tersedia. Hubungi pemilik aplikasi.';return}link.href=r.url;link.hidden=false;el.textContent='Akses lihat saja. Sinkron terakhir: '+(r.lastSync||'menunggu')+' WIB.'}catch(e){if($('r27LinkStatus')===el)el.textContent='Link belum dapat dimuat. Muat ulang Pengaturan.'}}
-function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.2.4 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
-function render(){if(!S.user||!S.snap)return;if(['input','target','indicator'].includes(S.page))S.page='r27';nav();switch(S.page){case 'dashboard':case 'rekap':r27Render();break;case 'r27':r27Render();break;case 'monitor':renderMonitor();break;case 'users':renderUsers();break;case 'settings':renderSettings();break}}
+function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.2.5 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
+function render(){if(!S.user||!S.snap)return;if(['input','target'].includes(S.page))S.page='r27';nav();switch(S.page){case 'dashboard':case 'rekap':r27Render();break;case 'r27':r27Render();break;case 'monitor':renderMonitor();break;case 'indicator':renderIndicator();break;case 'users':renderUsers();break;case 'settings':renderSettings();break}}
 function showPreview(title,blob,name){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);$('previewTitle').textContent=title;$('previewBody').replaceChildren();const elem=blob.type==='image/png'?document.createElement('img'):document.createElement('p');if(blob.type==='image/png'){elem.src=previewUrl;elem.alt='Pratinjau rekap'}else elem.textContent='File siap diunduh: '+name;$('previewBody').append(elem);$('download').href=previewUrl;$('download').download=name;$('download').hidden=false;$('preview').showModal()}
 async function exportCurrent(kind){const v=S.view;if(!v||!v.rows.length)throw Error('Tidak ada indikator untuk diekspor.');if(kind==='text'){let txt=ExportAPM.text(v);$('previewTitle').textContent='Teks WhatsApp';$('previewBody').replaceChildren();const ta=document.createElement('textarea');ta.value=txt;ta.readOnly=true;$('previewBody').append(ta);$('download').hidden=true;$('preview').showModal();try{await navigator.clipboard.writeText(txt);message('Teks WhatsApp disalin.')}catch{ta.focus();ta.select();try{if(document.execCommand('copy'))message('Teks WhatsApp disalin.');else message('Pilih teks lalu salin manual.')}catch{message('Pilih teks lalu salin manual.')}}return}
  let blob=kind==='png'?await ExportAPM.png(v):kind==='xlsx'?ExportAPM.xlsx(v):ExportAPM.pdf(v);showPreview('Export '+kind.toUpperCase(),blob,ExportAPM.filename(v,kind))}
