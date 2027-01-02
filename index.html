@@ -496,7 +496,7 @@ function renderIndicator(){
 
 function renderUsers(){hero('Master AC','Daftar akun internal area');$('content').innerHTML=panel('7 akun area',table(['Nama','Peran','Status'],S.snap.users.map(u=>tr([esc(u.name),u.role==='AM'?'Area Manager':'Area Coordinator',status(u.active?'Aktif':'Nonaktif',u.active?'good':'neutral')])) )+'<p class="small-note">Akses pengguna dikelola pemilik pada backend privat; daftar akun tidak memuat password.</p>')}
 async function r27SettingsLink(){const uid=S.user?.id,el=$('r27LinkStatus'),link=$('r27DbLink');if(!el||!link)return;if(demo){el.textContent='Spreadsheet hanya tersedia di akun produksi.';return}try{const r=await api('r27ReportLink',{});if(S.user?.id!==uid||$('r27LinkStatus')!==el)return;if(!r.ready||!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[A-Za-z0-9_-]+\/edit$/.test(r.url||'')){el.textContent='Link belum tersedia. Hubungi pemilik aplikasi.';return}link.href=r.url;link.hidden=false;el.textContent='Akses lihat saja. Sinkron terakhir: '+(r.lastSync||'menunggu')+' WIB.'}catch(e){if($('r27LinkStatus')===el)el.textContent='Link belum dapat dimuat. Muat ulang Pengaturan.'}}
-function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.4.4 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
+function renderSettings(){hero('Pengaturan','Profil dan preferensi aplikasi');$('content').innerHTML=panel('Profil Saya','<div class="panel-body stack"><p><b>'+esc(S.user.name)+'</b><br>'+esc(S.user.role==='AM'?'Area Manager':'Area Coordinator')+'</p><div class="form-actions"><button class="outline" id="changeBtn">Ganti Password</button><button class="outline" id="theme2">Ganti Tema</button><button class="red" id="out2">Keluar</button></div><p class="muted">Zona waktu: Asia/Jakarta (WIB) • Versi 1.4.5 • Penyimpanan '+(demo?'simulasi sementara':'Google Sheets privat')+'</p></div>')+panel('Database Laporan','<div class="panel-body stack"><p>'+esc(S.user.role==='AM'?'Riwayat 6 AC dan SUM TOTAL AM':'Riwayat laporan AC sendiri')+' • Shift 1, Shift 2 dan H+1 per tanggal.</p><p class="muted" id="r27LinkStatus">Memuat link spreadsheet pribadi…</p><a class="red" id="r27DbLink" hidden target="_blank" rel="noopener noreferrer">Buka Spreadsheet Database</a></div>');r27SettingsLink();$('changeBtn').onclick=()=>{if(demo){message('Password demo tidak dapat diubah.');return}$('changeHint').textContent='PIN baru 1–6 digit angka (disarankan 6 digit).';$('cancelChange').hidden=false;$('changeDialog').showModal()};$('theme2').onclick=theme;$('out2').onclick=()=> $('logout').click()}
 function render(){if(!S.user||!S.snap)return;if(['input','target'].includes(S.page))S.page='r27';nav();switch(S.page){case 'dashboard':case 'rekap':r27Render();break;case 'r27':r27Render();break;case 'monitor':renderMonitor();break;case 'indicator':renderIndicator();break;case 'users':renderUsers();break;case 'toko':tkAdminRender();break;case 'settings':renderSettings();break}}
 function showPreview(title,blob,name){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);$('previewTitle').textContent=title;$('previewBody').replaceChildren();const elem=blob.type==='image/png'?document.createElement('img'):document.createElement('p');if(blob.type==='image/png'){elem.src=previewUrl;elem.alt='Pratinjau rekap'}else elem.textContent='File siap diunduh: '+name;$('previewBody').append(elem);$('download').href=previewUrl;$('download').download=name;$('download').hidden=false;$('preview').showModal()}
 async function exportCurrent(kind){const v=S.view;if(!v||!v.rows.length)throw Error('Tidak ada indikator untuk diekspor.');if(kind==='text'){let txt=ExportAPM.text(v);$('previewTitle').textContent='Teks WhatsApp';$('previewBody').replaceChildren();const ta=document.createElement('textarea');ta.value=txt;ta.readOnly=true;$('previewBody').append(ta);$('download').hidden=true;$('preview').showModal();try{await navigator.clipboard.writeText(txt);message('Teks WhatsApp disalin.')}catch{ta.focus();ta.select();try{if(document.execCommand('copy'))message('Teks WhatsApp disalin.');else message('Pilih teks lalu salin manual.')}catch{message('Pilih teks lalu salin manual.')}}return}
@@ -544,6 +544,29 @@ function r27Form(data){
   data.shiftItems.forEach(k=>{const v=e.items?.[k]||{};out+='<div class="r27-group-label">'+esc(k)+'</div><div class="form-grid r27-input-grid">'+r27NumField(k==='NEW MEMBER'?'Target Member':'Target Qty',k+'|target',v.target)+r27NumField(k==='NEW MEMBER'?'Actual Member':'Actual Qty',k+'|actual',v.actual)+r27NumField('JTA Produk',k+'|jta',v.jta??(data.edit?active:data.defaultJta?.[k]??active),{max:10000})+r27NumField(k==='NEW MEMBER'?'Actual Toko Daftar Member':'Actual Toko jual',k+'|sold',v.sold,{max:10000})+'</div>'});
  }
  return out+'<div class="form-footer"><button class="red" type="submit" id="r27Save">'+icon('rekap')+(data.edit?'Simpan Koreksi':'Simpan Laporan')+'</button></div></form>';
+}
+function r27TotalForm(data){
+ const e=data.edit||{},patch=e.totalPatch||{items:{}};
+ function f(label,k,field,value,max=100000000000000){
+  const manual=k==='active'?Object.prototype.hasOwnProperty.call(patch,'active'):Object.prototype.hasOwnProperty.call(patch.items?.[k]||{},field);
+  const key=k==='active'?'active':k+'|'+field;
+  return '<label class="field-row"><span>'+esc(label)+(manual?' • Manual':' • Otomatis')+'</span><input data-total="'+esc(key)+'" inputmode="numeric" type="number" step="1" min="0" max="'+max+'" value="'+esc(value??'')+'" placeholder="Belum diisi"></label>';
+ }
+ let out='<p class="report-hint">Edit total area langsung. Hanya kolom yang diubah menjadi koreksi manual; kolom lain tetap mengikuti laporan toko. Kosongkan kolom manual untuk kembali otomatis. Isi 0 hanya bila actual/target benar-benar nihil.</p><form id="r27TotalForm" class="stack"><div class="form-grid r27-input-grid">'+f('Jml Toko Aktif','active','',e.active??data.defaultActive,10000)+'</div>';
+ for(const k of data.shiftItems){const v=e.items?.[k]||{};out+='<div class="r27-group-label">'+esc(k)+'</div><div class="form-grid r27-input-grid">'+f('Target Qty',k,'target',v.target)+f('Actual Qty',k,'actual',v.actual)+f('JTA Produk',k,'jta',v.jta,10000)+f('Actual Toko jual',k,'sold',v.sold,10000)+'</div>';}
+ return out+'<div class="form-footer"><button class="red" type="submit">Simpan Koreksi Total</button></div></form>'+(e.corrected?'<button type="button" class="outline" id="r27ResetTotal">Kembali Semua ke Otomatis</button>':'');
+}
+function r27TotalPayload(data,reset=false){
+ const p={date:R27_UI.date,shift:R27_UI.type==='S1'?1:2,revision:data.edit?.totalRevision||'',reset,patch:{items:{}}};
+ if(reset)return p;
+ let count=0;
+ for(const el of $('r27TotalForm').querySelectorAll('[data-total]')){
+  if(el.dataset.dirty!=='1')continue;
+  const n=el.value.trim()===''?null:Number(el.value);if(n!==null&&(!Number.isSafeInteger(n)||n<0))throw Error('Isi angka bulat non-negatif.');
+  const [k,f]=el.dataset.total.split('|');if(k==='active')p.patch.active=n;else (p.patch.items[k]??={})[f]=n;count++;
+ }
+ if(!count)throw Error('Ubah minimal satu kolom.');
+ return p;
 }
 function r27FormPayload(data){
  const vals=Object.fromEntries(Array.from($('r27Form').querySelectorAll('[data-r27]')).map(el=>{if(el.value==='')throw Error('Lengkapi semua kolom; isi 0 jika nihil.');const n=Number(el.value);if(!Number.isSafeInteger(n))throw Error('Gunakan angka bulat yang valid.');return [el.dataset.r27,n]})),p={date:R27_UI.date,active:vals.active,items:{}};
@@ -601,12 +624,27 @@ function r27Render(){
 async function r27LoadView(){
  const seq=++R27_UI.seq,page=S.page,params={type:R27_UI.type,date:R27_UI.date,scope:R27_UI.scope};R27_UI.data=null;const body=$('r27Body');if(!body)return;
  body.innerHTML='<p class="small-note">Memuat data laporan…</p>';
- try{const data=await api('r27Load',params);if(seq!==R27_UI.seq||S.page!==page||!S.user||$('r27Body')!==body)return;R27_UI.data=data;const v=data.view,done=v.status.filter(x=>x.submitted).length,canEdit=page==='r27'&&data.canEdit;
+ try{const data=await api('r27Load',params);if(seq!==R27_UI.seq||S.page!==page||!S.user||$('r27Body')!==body)return;R27_UI.data=data;const v=data.view,done=v.status.filter(x=>x.submitted).length,canEdit=page==='r27'&&data.canEdit,canTotal=page==='r27'&&data.storeMode&&S.user.role==='AC';
  if(page==='dashboard'){body.innerHTML=r27Dashboard(v);if($('dashInput'))$('dashInput').onclick=()=>go('r27');$('dashRekap').onclick=()=>go('rekap');$('dashMonitor').onclick=()=>go('monitor');return;}
- body.innerHTML=(data.storeMode&&page==='r27'?panel('Sumber laporan toko','<div class="panel-body stack"><p>Rekap otomatis dari laporan toko. Koreksi per toko melalui menu Master & Monitoring Toko.</p><button class="outline" id="tkGoAdmin">Buka monitoring toko</button></div>'):'')+panel('Format laporan • '+v.date,'<div class="panel-body"><div class="r27-status"><b>'+esc(v.subject)+'</b><span>'+done+' / '+v.status.length+' AC lengkap</span>'+(v.type==='H1'?'<span>Data sampai '+esc(v.dataDate)+'</span>':'')+'</div>'+(!v.complete?'<p class="report-hint">Data belum lengkap. Kolom yang belum lengkap ditandai —, bukan nol. Teks WA memuat status belum lengkap.</p>':'')+'<div class="actions r27-actions"><button class="red" id="r27Copy">'+icon('whatsapp')+'Salin Teks WA</button><button class="red" id="r27Xlsx">'+icon('download')+'Export Excel</button></div>'+r27Rows(v)+'</div>')+
- (canEdit?panel(data.edit?'Koreksi laporan sendiri':'Input laporan sendiri','<div class="panel-body">'+r27Form(data)+'</div>'):panel('Monitoring AC','<div class="panel-body">'+table(['Area Coordinator','Status'],v.status.map(r=>tr([esc(r.name),status(r.submitted?'Sudah lengkap':'Belum lengkap',r.submitted?'good':'bad')+(v.type==='H1'?'<br><small>Shift '+r.shifts+'/'+r.expected+' • Manual '+(r.manual?'Sudah':'Belum')+'</small>':'')])))+'</div>'));
+ body.innerHTML=(data.storeMode&&page==='r27'?panel('Sumber laporan toko','<div class="panel-body stack"><p>Rekap otomatis dari laporan toko. AC dapat koreksi total area langsung, atau melihat detail per toko.</p><button class="red" id="r27GoTotal">Koreksi Total Area</button><button class="outline" id="tkGoAdmin">Buka monitoring toko</button></div>'):'')+panel('Format laporan • '+v.date,'<div class="panel-body"><div class="r27-status"><b>'+esc(v.subject)+'</b><span>'+done+' / '+v.status.length+' AC lengkap</span>'+(v.type==='H1'?'<span>Data sampai '+esc(v.dataDate)+'</span>':'')+'</div>'+(!v.complete?'<p class="report-hint">Data belum lengkap. Kolom yang belum lengkap ditandai —, bukan nol. Teks WA memuat status belum lengkap.</p>':'')+'<div class="actions r27-actions"><button class="red" id="r27Copy">'+icon('whatsapp')+'Salin Teks WA</button><button class="red" id="r27Xlsx">'+icon('download')+'Export Excel</button></div>'+r27Rows(v)+'</div>')+
+ (canTotal?panel('Koreksi Total Area • '+v.date,'<div class="panel-body" id="r27TotalPanel">'+r27TotalForm(data)+'</div>'):canEdit?panel(data.edit?'Koreksi laporan sendiri':'Input laporan sendiri','<div class="panel-body">'+r27Form(data)+'</div>'):panel('Monitoring AC','<div class="panel-body">'+table(['Area Coordinator','Status'],v.status.map(r=>tr([esc(r.name),status(r.submitted?'Sudah lengkap':'Belum lengkap',r.submitted?'good':'bad')+(v.type==='H1'?'<br><small>Shift '+r.shifts+'/'+r.expected+' • Manual '+(r.manual?'Sudah':'Belum')+'</small>':'')])))+'</div>'));
  // AC form dulu, sehingga tidak perlu scroll melewati report panjang.
  if($('tkGoAdmin'))$('tkGoAdmin').onclick=()=>go('toko');
+ if(canTotal){
+  const panelEl=$('r27TotalPanel');
+  if($('r27GoTotal'))$('r27GoTotal').onclick=()=>panelEl.scrollIntoView({behavior:'smooth',block:'start'});
+  for(const el of $('r27TotalForm').querySelectorAll('[data-total]'))el.oninput=()=>el.dataset.dirty='1';
+  const saveTotal=async(reset)=>{
+   if(R27_UI.saving)return;
+   const p=r27TotalPayload(data,reset);
+   if(!confirm(reset?'Hapus koreksi total untuk tanggal dan shift ini? Rekap kembali mengikuti laporan toko.':'Simpan koreksi total area tanggal dan shift ini? Data asli toko tetap aman.'))return;
+   R27_UI.saving=true;['r27Type','r27Date','r27Scope','r27Refresh'].forEach(id=>{if($(id))$(id).disabled=true});
+   try{await api('r27SaveTotal',p);if(S.page==='r27'&&seq===R27_UI.seq){message(reset?'Rekap kembali otomatis.':'Koreksi total area tersimpan.');await r27LoadView()}}
+   finally{R27_UI.saving=false;['r27Type','r27Date','r27Scope','r27Refresh'].forEach(id=>{if($(id))$(id).disabled=false})}
+  };
+  $('r27TotalForm').onsubmit=run(async()=>saveTotal(false));
+  if($('r27ResetTotal'))$('r27ResetTotal').onclick=run(async()=>saveTotal(true));
+ }
  if(canEdit&&body.children.length===2)body.insertBefore(body.children[1],body.children[0]);
  $('r27Copy').onclick=()=>r27CopyText(v.text);$('r27Xlsx').onclick=()=>{let name='APM_'+v.type+'_'+v.subject.replace(/[^A-Za-z0-9_-]+/g,'_')+'_'+v.date+'.xlsx';showPreview('Export Excel',r27Xlsx(v),name)};
  if(canEdit&&params.type!=='H1'){
@@ -636,7 +674,7 @@ function r27Xlsx(v){
 /* APM v1.3.0 — halaman toko & pengelolaan AC. */
 const TK_AREAS={U1:'ANJAS FIRMANSYAH',U2:'DIDI MAHDI',U3:'LOGI HANDNIKI',U4:'MEGA FEBIOLA',U5:'PERI PADLI',U6:'RUKMANA'};
 const TK_AREA=new URLSearchParams(location.search).get('toko'),TK_KEYS=['PSM','SEGER','SERTIS','TELUR','Botol Minum','AVENGERS BTL','NEW MEMBER'];
-const tkLink=ac=>location.origin+location.pathname+'?toko='+encodeURIComponent(ac)+'&v=1.4.4';
+const tkLink=ac=>location.origin+location.pathname+'?toko='+encodeURIComponent(ac)+'&v=1.4.5';
 const tkN=v=>v==null?'—':Number(v).toLocaleString('id-ID');
 const tkPct=(a,t)=>a==null||t==null||t===0?'—':(100*a/t).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+'%';
 const tkGap=(a,t)=>a==null||t==null?'—':(a-t>0?'+':'')+tkN(a-t);
